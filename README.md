@@ -263,6 +263,12 @@ Two buttons at the top of the Tools section select cards for you. They act on ev
 
 Both buttons put each card back on the choice it starts on, even if you changed it by hand.
 
+### Licences of the tools
+
+Each tool that Dingo installs is a separate product with its own licence. Dingo's own licence (Apache 2.0, in `LICENSE`) covers Dingo only. It does not cover the tools.
+
+Before you use a tool, read its licence and make sure you accept its terms. Some tools are free only for some uses, such as personal or non-commercial work. Others need a paid licence for use at work. You are responsible for using each tool within its terms. The tool's own website, or the licence file in its folder, gives the terms.
+
 ### Tools that are already installed
 
 When the window opens, Dingo looks for a newer version of every installed tool. This runs in the background, so the window is ready at once, and each card changes when its answer comes in. It takes a few seconds, and needs a network connection. Press **Read settings again** to check again.
@@ -535,7 +541,7 @@ Any path may hold `%DINGO_TOOL_ROOT%`, which Dingo replaces with the tools folde
 | `install.url` | script and mega-page | `https://` address. Plain `http` is refused. For mega-page it is the page the link is published on, not the file |
 | `install.sha256` | no | Expected SHA256 for a script. A mismatch blocks it |
 | `install.repo` | github-release only | The repository as `owner/name`. Dingo builds the address from it |
-| `install.assetPattern` | github-release and mega-page | Wildcard for the file, such as `duckdb_cli-windows-amd64.zip`. It must be a `.zip`. For github-release it must match exactly one release file; for mega-page the name the server reports must match it, or nothing is unpacked |
+| `install.assetPattern` | github-release and mega-page | Wildcard for the file, such as `duckdb?cli-windows-amd64.zip`. It must be a `.zip`. For github-release it must match exactly one release file; for mega-page the name the server reports must match it, or nothing is unpacked |
 | `install.dest` | script, github-release, mega-page, and python-venv | Folder to install into. For python-venv it is the venv folder |
 | `install.python` | python-venv only | Full path of the `python.exe` that builds the venv, such as `%ProgramFiles%/Python313/python.exe`. Plain `python` is refused |
 | `install.packages` | python-venv only | List of pip package names. Each may carry an extra and one version condition, such as `dissect.target[full]==3.25.1`. Anything that looks like a pip option is refused |

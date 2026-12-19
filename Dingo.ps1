@@ -1531,7 +1531,8 @@ function Get-BuiltInToolCatalog {
             install=[PSCustomObject]@{
                 kind='github-release'; scope='machine'
                 repo='duckdb/duckdb'
-                assetPattern='duckdb_cli-windows-amd64.zip'
+                # v2.0 renamed duckdb_cli-... to duckdb-cli-...; ? takes either.
+                assetPattern='duckdb?cli-windows-amd64.zip'
                 dest='%DINGO_TOOL_ROOT%\DuckDB'
             }
             shims=[PSCustomObject]@{ from='%DINGO_TOOL_ROOT%/DuckDB'; pattern='duckdb.exe'; recurse=$false }
@@ -6351,6 +6352,9 @@ Tools:
   Dingo installs them with winget and never uninstalls them.
   Add your own by placing a Tools.json file next to Dingo.ps1. See the README.
 
+  Each tool has its own licence. Dingo's licence does not cover the tools.
+  Read each tool's licence and accept its terms before you use it.
+
   A tool with no installer of its own goes in C:\DFIR\Tools. Change that folder on
   the Options tab of the window, or for one run only:
   -ToolRoot "D:\DFIR\Tools"        a full path on a drive of this computer
@@ -6956,6 +6960,14 @@ if ($SelfTest) {
     if ('velociraptor-v0.77.3-windows-amd64.exe.gz' -notlike $veloTool.AssetPattern) { throw 'Velociraptor must match the Windows AMD64 program.' }
     foreach ($otherAsset in @('velociraptor-v0.77.3-windows-amd64-legacy.exe.gz','velociraptor-v0.77.3-windows-amd64.msi','velociraptor-v0.77.3-windows-arm64.exe.gz','velociraptor-v0.77.3-windows-amd64.exe.sig')) {
         if ($otherAsset -like $veloTool.AssetPattern) { throw "Velociraptor must not match $otherAsset." }
+    }
+    # DuckDB 2.0 renamed its zip from duckdb_cli-... to duckdb-cli-...
+    $duckTool = $builtInTools | Where-Object Id -eq 'tool-duckdb' | Select-Object -First 1
+    foreach ($duckAsset in @('duckdb_cli-windows-amd64.zip','duckdb-cli-windows-amd64.zip')) {
+        if ($duckAsset -notlike $duckTool.AssetPattern) { throw "DuckDB must match $duckAsset." }
+    }
+    foreach ($otherAsset in @('duckdb-cli-windows-arm64.zip','duckdb-cli-windows-amd64.tar.gz','duckdb-shared-libs-windows-amd64.tar.gz','libduckdb-windows-amd64.zip')) {
+        if ($otherAsset -like $duckTool.AssetPattern) { throw "DuckDB must not match $otherAsset." }
     }
     if ((Get-Command Install-GitHubReleasePackage).Definition -notmatch 'Expand-DingoGzipFile \$archivePath \$destination \$Tool\.FileName') { throw 'A .gz release download must unpack to the catalog fileName.' }
     # A .gz release needs a fileName, and a zip release must not carry one.
@@ -8108,9 +8120,11 @@ foreach ($tabName in (Get-TweakTabOrder)) {
     [void]$TweakTabs.Items.Add($tabItem)
     $script:TweakPanels[$tabName] = $panel
 }
-$ToolsScopeText.Text = "Install if missing installs a missing tool and leaves one that is there alone. Update installed tool fetches a newer version. A card with a newer version out starts on Update installed tool; the Options tab can turn that off. Dingo never removes a tool. Add more tools with Tools.json beside Dingo.ps1. Shortcuts and command-line access are on the next tab."
+# Kept in both texts below, so a catalogue warning does not hide it.
+$toolLicenceText = "Each tool has its own licence, and Dingo's licence does not cover it. Read each tool's licence and accept its terms before you use it."
+$ToolsScopeText.Text = "Install if missing installs a missing tool and leaves one that is there alone. Update installed tool fetches a newer version. A card with a newer version out starts on Update installed tool; the Options tab can turn that off. Dingo never removes a tool. Add more tools with Tools.json beside Dingo.ps1. Shortcuts and command-line access are on the next tab. $toolLicenceText"
 if ($script:ToolCatalogWarning) {
-    $ToolsScopeText.Text = "$($script:ToolCatalogWarning) The built-in tool list is being used instead."
+    $ToolsScopeText.Text = "$($script:ToolCatalogWarning) The built-in tool list is being used instead. $toolLicenceText"
     $ToolsScopeText.Foreground = '#8A2B21'
 }
 $VersionText.Text = "Version $($script:DingoVersion)"
