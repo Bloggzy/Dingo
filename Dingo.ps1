@@ -4304,7 +4304,7 @@ function Invoke-PackageKindChange($Setting, [string]$DesiredState) {
     if ($DesiredState -ne $Setting.PreferredState -and -not $update) { throw "Dingo installs or updates $($tool.Name) but never removes it." }
     # Recheck in the executing account immediately before invoking an installer.
     $installed = Find-InstalledTool $tool
-    if ($update -and -not $installed) { throw "$($tool.Name) is not installed. Choose Installed to install it first." }
+    if ($update -and -not $installed) { throw "$($tool.Name) is not installed. Choose Install if missing to install it first." }
     # The card says what happens. Installed installs a missing tool and never
     # touches one that is there. The Options tab only decides which choice a
     # card starts on.
@@ -6458,7 +6458,7 @@ function Test-SettingPreflight($Setting) {
         }
         if ($Setting.Kind -eq 'Package' -and $Setting.DesiredState -eq 'Update installed tool' -and
             -not (Find-InstalledTool @($Setting.Entries)[0])) {
-            [void]$problems.Add('the tool is not installed; choose Installed to install it first')
+            [void]$problems.Add('the tool is not installed; choose Install if missing to install it first')
         }
         if ($Setting.DesiredState -eq $Setting.PreferredState) {
             if ($Setting.Kind -eq 'ToolPath') {
@@ -8071,7 +8071,7 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
             <TextBlock Text="Tools that are already installed" FontWeight="SemiBold" Foreground="#17212B" Margin="0,20,0,6"/>
             <TextBlock Text="When the window opens, Dingo looks for a newer version of each installed tool and says on its card what it found. This choice decides which choice those cards start on. You can still change any card by hand." TextWrapping="Wrap" Foreground="#52606D" Margin="0,0,0,8"/>
             <RadioButton Name="InstalledToolsUpdateRadio" GroupName="InstalledTools" Content="Start an out-of-date tool on Update installed tool" Margin="0,0,0,4"/>
-            <RadioButton Name="InstalledToolsKeepRadio" GroupName="InstalledTools" Content="Start every tool on Installed, which leaves it at the version it is"/>
+            <RadioButton Name="InstalledToolsKeepRadio" GroupName="InstalledTools" Content="Start every tool on Install if missing, which leaves it at the version it is"/>
             <TextBlock Name="InstalledToolsStatusText" Text="" TextWrapping="Wrap" Foreground="#52606D" Margin="0,8,0,0"/>
             <TextBlock Text="Logs" FontWeight="SemiBold" Foreground="#17212B" Margin="0,20,0,6"/>
             <TextBlock Text="Dingo writes what it read and what it changed to a log file for this run." TextWrapping="Wrap" Foreground="#52606D" Margin="0,0,0,6"/>
@@ -8122,7 +8122,7 @@ foreach ($tabName in (Get-TweakTabOrder)) {
 }
 # Kept in both texts below, so a catalogue warning does not hide it.
 $toolLicenceText = "Each tool has its own licence, and Dingo's licence does not cover it. Read each tool's licence and accept its terms before you use it."
-$ToolsScopeText.Text = "Installed installs a missing tool and leaves one that is there alone. Update installed tool fetches a newer version. A card with a newer version out starts on Update installed tool; the Options tab can turn that off. Dingo never removes a tool. Add more tools with Tools.json beside Dingo.ps1. Shortcuts and command-line access are on the next tab. $toolLicenceText"
+$ToolsScopeText.Text = "Install if missing installs a missing tool and leaves one that is there alone. Update installed tool fetches a newer version. A card with a newer version out starts on Update installed tool; the Options tab can turn that off. Dingo never removes a tool. Add more tools with Tools.json beside Dingo.ps1. Shortcuts and command-line access are on the next tab. $toolLicenceText"
 if ($script:ToolCatalogWarning) {
     $ToolsScopeText.Text = "$($script:ToolCatalogWarning) The built-in tool list is being used instead. $toolLicenceText"
     $ToolsScopeText.Foreground = '#8A2B21'
@@ -8171,9 +8171,9 @@ if ($script:ToolRootWarning) { Set-ToolRootStatus $script:ToolRootWarning $true 
 
 function Show-InstalledToolsMode([string]$Prefix = '') {
     $text = if ((Get-InstalledToolsMode) -eq 'Keep') {
-        'Every tool card starts on Installed. Apply leaves a tool that is already installed at the version it is, unless you choose Update installed tool on its card.'
+        'Every tool card starts on Install if missing. Apply leaves a tool that is already installed at the version it is, unless you choose Update installed tool on its card.'
     } else {
-        'A tool card with a newer version out starts on Update installed tool. An up-to-date tool starts on Installed, and Apply leaves it alone.'
+        'A tool card with a newer version out starts on Update installed tool. An up-to-date tool starts on Install if missing, and Apply leaves it alone.'
     }
     if ($InstalledTools) { $text += ' The command line chose this for this run only. Pick a choice here to save it for later runs too.' }
     $InstalledToolsStatusText.Text = ("$Prefix $text").Trim()
@@ -8579,7 +8579,12 @@ function New-SettingCard($Item) {
             # inside its column instead of running under the Result column.
             # A tool card starts on whichever choice fits the tool, Installed or
             # Update installed tool, so it marks neither one as the preference.
-            $label = if ($option -eq $Item.PreferredState -and $Item.Kind -ne 'Package') { "$option  (my preference)" } else { [string]$option }
+            # Installed is the state the command line and JSON keep; the window
+            # names the action it stands for, because Apply leaves a tool that
+            # is already there alone.
+            $label = if ($option -eq $Item.PreferredState -and $Item.Kind -ne 'Package') { "$option  (my preference)" }
+                elseif ($Item.Kind -eq 'Package' -and $option -eq 'Installed') { 'Install if missing' }
+                else { [string]$option }
             $radioText = New-Object Windows.Controls.TextBlock
             $radioText.Text = $label
             $radioText.TextWrapping = 'Wrap'
@@ -8981,7 +8986,7 @@ function Get-ToolUpdateSummary {
     if (-not $parts.Count) { return 'Every installed tool that Dingo can check is up to date.' }
     $text = "Installed tools: $($parts -join ', '). Each card says which."
     if ($newer -or $unknown) {
-        $text += if ((Get-InstalledToolsMode) -eq 'Keep') { ' The Options tab says to leave installed tools as they are, so those cards stay on Installed.' }
+        $text += if ((Get-InstalledToolsMode) -eq 'Keep') { ' The Options tab says to leave installed tools as they are, so those cards stay on Install if missing.' }
             else { ' Those cards are set to Update installed tool.' }
     }
     return $text

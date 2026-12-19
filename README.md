@@ -251,10 +251,10 @@ Restart Edge after these.
 
 Each tool card has two choices. Apply does what the card says:
 
-- **Installed** installs a missing tool, and leaves a tool that is already there alone.
+- **Install if missing** installs a missing tool, and leaves a tool that is already there alone. The command line and its JSON output call this choice `Installed`.
 - **Update installed tool** fetches a newer version of a tool that is already there. If it is up to date, nothing is downloaded.
 
-A card with a newer version out starts on **Update installed tool**. Every other card starts on **Installed**. See [Tools that are already installed](#tools-that-are-already-installed). Neither choice removes a tool.
+A card with a newer version out starts on **Update installed tool**. Every other card starts on **Install if missing**. See [Tools that are already installed](#tools-that-are-already-installed). Neither choice removes a tool.
 
 Two buttons at the top of the Tools section select cards for you. They act on every tab in Tools: the tools, their shortcuts, the **Run tools from anywhere** launchers, and the file types. They never touch a Tweaks card.
 
@@ -288,7 +288,7 @@ A card with a newer version out, or with no recorded version, then moves to **Up
 The **Options** tab decides which choice those cards start on:
 
 - **Start an out-of-date tool on Update installed tool.** This is the default.
-- **Start every tool on Installed.** The cards still say when a newer version is out, but they stay green and on **Installed**. To update one tool, choose **Update installed tool** on its card.
+- **Start every tool on Install if missing.** The cards still say when a newer version is out, but they stay green and on **Install if missing**. To update one tool, choose **Update installed tool** on its card.
 
 A command-line run has no cards, so it checks each selected tool that is installed before it starts, and picks the same choice a card would. `-WhatIf` shows the choice in the `Target` column.
 
@@ -308,7 +308,7 @@ Dingo writes `.dingo-release.json` each time it unpacks a release, from version 
 
 With no record to trust, Dingo asks the program itself. A program often reports more parts than its release: MemProcFS 5.14.13.203 is release v5.14, and AzCopy 10.32.8.0 is v10.32.8. So Dingo compares only as many parts as the release has. If the program reports no version, or one that cannot be compared, the card says **version not recorded** or **cannot compare**. Dingo then updates the tool once and records the version.
 
-Sometimes winget cannot match an installed tool to its package. On the PC this was tested on, that happened to PowerShell 7. Then winget cannot compare versions, and the card says so and starts on **Installed**. If you choose **Update installed tool** on it anyway, the update fails and says why: Dingo does not run `winget install`, because it would treat the tool as missing and install the package again.
+Sometimes winget cannot match an installed tool to its package. On the PC this was tested on, that happened to PowerShell 7. Then winget cannot compare versions, and the card says so and starts on **Install if missing**. If you choose **Update installed tool** on it anyway, the update fails and says why: Dingo does not run `winget install`, because it would treat the tool as missing and install the package again.
 
 An update that fails leaves the card **Failed**, and says whether the tool is still installed. A tool that is open while it is updated can make the update fail. Close it, then apply again.
 
