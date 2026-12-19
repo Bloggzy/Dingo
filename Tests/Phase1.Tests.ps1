@@ -631,7 +631,7 @@ try {
         $setting.CurrentState = New-StateResult Partial 'Not installed'
         $setting.DesiredState = 'Update installed tool'
         $check = Test-SettingPreflight $setting
-        Assert (-not $check.Available -and $check.Message -match 'choose Installed') 'Missing tool update passed preflight.'
+        Assert (-not $check.Available -and $check.Message -match 'choose Install if missing') 'Missing tool update passed preflight.'
     }
     Test-Case 'Explicit update verifies installed state as success through shared executor' {
         function Set-SettingPart {}
