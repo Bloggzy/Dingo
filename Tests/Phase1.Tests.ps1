@@ -705,6 +705,36 @@ try {
         Assert ($SummaryText.Text -match 'Display language') 'GUI summary does not name the pending setting.'
         Assert ($SummaryText.Text -match 'Read settings again') 'GUI summary does not explain how to verify after sign-in.'
     }
+    Test-Case 'After Stop, cards not started are skipped, not failed, and nothing else runs' {
+        $SectionTabs = [pscustomobject]@{IsEnabled=$false}
+        $RestartExplorerCheckBox = [pscustomobject]@{IsEnabled=$false;IsChecked=$false}
+        $SummaryText = [pscustomobject]@{Text='';Foreground='#334E68';FontWeight='Normal'}
+        $ProgressBar = [pscustomobject]@{Value=0;IsIndeterminate=$true}
+        $script:ActionButtons = @([pscustomobject]@{IsEnabled=$false})
+        $script:ApplyInProgress = $true
+        $script:ApplyRestartExplorer = $false
+        $script:ChangedIds = New-Object System.Collections.ArrayList
+        function Refresh-UI {}
+        function Invoke-SettingChange($Item, $AdministratorResults) {
+            [void]$script:ChangedIds.Add($Item.Id)
+            $Item.Status = 'Succeeded'
+            return New-ApplyResult $Item.Id @((New-OperationComponent Machine Succeeded 'test')) 'test'
+        }
+        $adminCards = @($script:Settings | Where-Object { $_.RequiresAdmin -and $_.Section -eq 'Tweaks' } | Select-Object -First 2)
+        $userCard = $script:Settings | Where-Object { -not $_.RequiresAdmin -and $_.Section -eq 'Tweaks' } | Select-Object -First 1
+        Assert ($adminCards.Count -eq 2 -and $userCard) 'The test needs two administrator cards and one account card.'
+        $plan = @(New-ApplyPlan @($adminCards[0], $adminCards[1], $userCard))
+        # The worker finished the first administrator card, then stopped.
+        $map = @{ ([string]$adminCards[0].Id) = (New-ApplyResult $adminCards[0].Id @((New-OperationComponent Machine Succeeded 'done')) 'done') }
+        $script:ApplyStopRequested = $true
+        try { $results = Complete-ApplyChanges $plan $map } finally { $script:ApplyStopRequested = $false }
+        Assert ($script:ChangedIds.Count -eq 1 -and $script:ChangedIds[0] -eq $adminCards[0].Id) "After Stop, Dingo still ran: $($script:ChangedIds -join ', ')."
+        foreach ($skippedCard in @($adminCards[1], $userCard)) {
+            Assert ($skippedCard.Status -eq 'Skipped' -and $skippedCard.Details -match 'you stopped Dingo') "'$($skippedCard.Id)' shows '$($skippedCard.Status)' instead of Skipped."
+        }
+        Assert (@($results | Where-Object Outcome -eq 'Skipped').Count -eq 2) 'The skipped cards are not reported as Skipped.'
+        Assert ($SummaryText.Text -match '^Stopped: 1 worked; 0 partially applied; 0 failed; 2 not started because you stopped Dingo') "The summary says '$($SummaryText.Text)'."
+    }
     Test-Case 'Unexpected completion failure releases the busy lock' {
         $SectionTabs = [pscustomobject]@{IsEnabled=$false}
         $RestartExplorerCheckBox = [pscustomobject]@{IsEnabled=$false;IsChecked=$false}
