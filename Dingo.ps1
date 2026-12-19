@@ -6352,6 +6352,9 @@ Tools:
   Dingo installs them with winget and never uninstalls them.
   Add your own by placing a Tools.json file next to Dingo.ps1. See the README.
 
+  Each tool has its own licence. Dingo's licence does not cover the tools.
+  Read each tool's licence and accept its terms before you use it.
+
   A tool with no installer of its own goes in C:\DFIR\Tools. Change that folder on
   the Options tab of the window, or for one run only:
   -ToolRoot "D:\DFIR\Tools"        a full path on a drive of this computer
@@ -8117,9 +8120,11 @@ foreach ($tabName in (Get-TweakTabOrder)) {
     [void]$TweakTabs.Items.Add($tabItem)
     $script:TweakPanels[$tabName] = $panel
 }
-$ToolsScopeText.Text = "Installed installs a missing tool and leaves one that is there alone. Update installed tool fetches a newer version. A card with a newer version out starts on Update installed tool; the Options tab can turn that off. Dingo never removes a tool. Add more tools with Tools.json beside Dingo.ps1. Shortcuts and command-line access are on the next tab."
+# Kept in both texts below, so a catalogue warning does not hide it.
+$toolLicenceText = "Each tool has its own licence, and Dingo's licence does not cover it. Read each tool's licence and accept its terms before you use it."
+$ToolsScopeText.Text = "Installed installs a missing tool and leaves one that is there alone. Update installed tool fetches a newer version. A card with a newer version out starts on Update installed tool; the Options tab can turn that off. Dingo never removes a tool. Add more tools with Tools.json beside Dingo.ps1. Shortcuts and command-line access are on the next tab. $toolLicenceText"
 if ($script:ToolCatalogWarning) {
-    $ToolsScopeText.Text = "$($script:ToolCatalogWarning) The built-in tool list is being used instead."
+    $ToolsScopeText.Text = "$($script:ToolCatalogWarning) The built-in tool list is being used instead. $toolLicenceText"
     $ToolsScopeText.Foreground = '#8A2B21'
 }
 $VersionText.Text = "Version $($script:DingoVersion)"

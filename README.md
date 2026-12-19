@@ -263,6 +263,12 @@ Two buttons at the top of the Tools section select cards for you. They act on ev
 
 Both buttons put each card back on the choice it starts on, even if you changed it by hand.
 
+### Licences of the tools
+
+Each tool that Dingo installs is a separate product with its own licence. Dingo's own licence (Apache 2.0, in `LICENSE`) covers Dingo only. It does not cover the tools.
+
+Before you use a tool, read its licence and make sure you accept its terms. Some tools are free only for some uses, such as personal or non-commercial work. Others need a paid licence for use at work. You are responsible for using each tool within its terms. The tool's own website, or the licence file in its folder, gives the terms.
+
 ### Tools that are already installed
 
 When the window opens, Dingo looks for a newer version of every installed tool. This runs in the background, so the window is ready at once, and each card changes when its answer comes in. It takes a few seconds, and needs a network connection. Press **Read settings again** to check again.
