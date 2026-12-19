@@ -494,6 +494,8 @@ Turning a card off puts back whatever the type pointed at before.
 - Tools and their shortcuts can be done in one run. Tool cards run first, then shortcuts, associations, and PATH.
 - Rerunning Dingo is safe. It writes and verifies the same values.
 - A failed setting does not stop the rest. There is no automatic rollback, so a part-applied change stays visible in the results.
+- **Stop** finishes the card it is on, then starts no more. The cards it did not start show **Skipped**, not Failed, and nothing on them was changed. Select them and click Apply to run them later.
+- The log lists every selected card when you click Apply. It also records each click on a select button, such as **Select only tools missing or out of date**, with the cards that button selected.
 - Some settings need a sign-out or a restart. Dingo raises a dialog and names them.
 - Widgets removal is the one change with no way back.
 - Logs go to the `Logs` folder beside the script. Dingo keeps the 20 newest.

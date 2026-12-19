@@ -156,6 +156,7 @@ $script:RegionChangedThisRun = $false
 $script:InstanceMutex = $null
 $script:PendingApply = $null
 $script:ApplyInProgress = $false
+$script:ApplyStopRequested = $false
 $script:ApplyRestartExplorer = $false
 $script:SettingHandlers = @{}
 $script:DingoVersion = '0.8.22'
@@ -8274,6 +8275,9 @@ function Request-AdministratorStop($Pending) {
     # so the broker can simply be closed. Afterwards the worker runs elevated
     # and this window cannot kill it, so it is asked to stop instead.
     if (-not $Pending) { return $false }
+    # Read when the results come in, so the cards not yet started are skipped,
+    # the ones that need no administrator included.
+    $script:ApplyStopRequested = $true
     $asked = $false
     if ($Pending.CancelPath) {
         try {
@@ -9031,15 +9035,43 @@ function Start-ToolUpdateCheck {
     $timer.Start()
 }
 
+function Test-ApplyStopRequested {
+    # Read with Get-Variable: the test suites load Dingo one function at a time.
+    $flag = Get-Variable -Name ApplyStopRequested -Scope Script -ErrorAction SilentlyContinue
+    return [bool]($flag -and $flag.Value)
+}
+
+function Skip-StoppedSettingChange($Item) {
+    $message = 'Not started: you stopped Dingo before this card. Nothing was changed.'
+    $result = New-ApplyResult $Item.Id @((New-OperationComponent 'Application' 'Skipped' $message)) $message
+    $Item.LastApplyResult = $result
+    $Item.Status = 'Skipped'
+    $Item.Details = $message
+    Write-Log 'WARN' "SKIPPED [$($Item.Id)] $message"
+    return $result
+}
+
 function Complete-ApplyChanges([array]$Selected, [hashtable]$AdministratorResults) {
     try {
-        $success = 0; $partial = 0; $failed = 0; $needsExplorer = $false; $needsRestart = $false
+        $success = 0; $partial = 0; $failed = 0; $skipped = 0; $needsExplorer = $false; $needsRestart = $false
         $restartNames = New-Object System.Collections.ArrayList
         $partialRestartNames = New-Object System.Collections.ArrayList
         $applyResults = New-Object System.Collections.ArrayList
         $ProgressBar.IsIndeterminate = $false
+        $stopped = Test-ApplyStopRequested
         for ($i = 0; $i -lt $Selected.Count; $i++) {
             $item = $Selected[$i]
+            # After Stop, only a card whose administrator part already ran is
+            # finished, so it is not left half done. Every other card is skipped:
+            # it did not fail, it was never started.
+            if ($stopped -and -not ($item.RequiresAdmin -and $AdministratorResults.ContainsKey([string]$item.Id))) {
+                $result = Skip-StoppedSettingChange $item
+                Publish-PlanState $item
+                [void]$applyResults.Add($result)
+                $skipped++
+                $ProgressBar.Value = [math]::Round((($i + 1) / $Selected.Count) * 100)
+                continue
+            }
             $item.Status = 'Running'; $item.Details = 'Changing this setting...'
             Publish-PlanState $item
             $SummaryText.Text = "Changing $($i + 1) of $($Selected.Count): $($item.Name)"
@@ -9081,7 +9113,10 @@ function Complete-ApplyChanges([array]$Selected, [hashtable]$AdministratorResult
         $guidanceNames = if ($partialRestartNames.Count) { @($partialRestartNames) } else { @($restartNames) }
         $restartMessage = if ($needsRestart) { Get-RestartInstruction -SettingNames $guidanceNames } else { '' }
         $suffix = if ($restartMessage) { ' ' + $restartMessage } else { '' }
-        $SummaryText.Text = "Finished: $success worked; $partial partially applied; $failed failed.$suffix"
+        $SummaryText.Text = if ($stopped) {
+            "Stopped: $success worked; $partial partially applied; $failed failed; $skipped not started because you stopped Dingo. Select them and click Apply to run them later.$suffix"
+        } else { "Finished: $success worked; $partial partially applied; $failed failed.$suffix" }
+        Write-Log 'INFO' "Apply $(if ($stopped) { 'stopped' } else { 'finished' }): $success worked; $partial partially applied; $failed failed; $skipped not started."
         Set-SummaryEmphasis $SummaryText ([bool]$restartMessage)
         $ProgressBar.Value = 100
         # An applied tool dropped its version check, so it starts on Installed
@@ -9106,6 +9141,7 @@ function Get-TweakSettings {
 $AllPreferredButton.Add_Click({
     foreach ($item in (Get-TweakSettings)) { $item.DesiredState = $item.PreferredState; $item.Selected = $true }
     Refresh-UI
+    Write-Log 'INFO' "Button: Choose all my preferred settings. $(@(Get-TweakSettings | Where-Object Selected).Count) Tweaks card(s) selected."
     $SummaryText.Text = 'Every Tweaks setting is selected and set to the choice marked "my preference". Tool selections were left as they are. Click Apply selected changes when ready.'
 })
 $NeededButton.Add_Click({
@@ -9116,6 +9152,7 @@ $NeededButton.Add_Click({
     }
     Refresh-UI
     $unknown = @($tweaks | Where-Object { $_.CurrentState.Status -in @('Error','Unavailable','Unknown') }).Count
+    Write-Log 'INFO' "Button: Select only settings that need changing. $(@($tweaks | Where-Object Selected).Count) Tweaks card(s) selected."
     $SummaryText.Text = 'Only Tweaks settings known not to match your preference are selected. Tool selections were left as they are.'
     if ($unknown) { $SummaryText.Text += " $unknown unreadable or unavailable setting$(if ($unknown -eq 1) { ' was' } else { 's were' }) left unselected." }
 })
@@ -9130,6 +9167,7 @@ $AllToolsButton.Add_Click({
     foreach ($item in (Get-ToolSectionSettings)) { $item.ChoiceSetByHand = $false; $item.DesiredState = $item.PreferredState; $item.Selected = $true }
     Set-ToolDefaultChoices (Get-ToolSectionSettings)
     Refresh-UI
+    Write-Log 'INFO' "Button: Choose all tools. $(@(Get-ToolSectionSettings | Where-Object Selected).Count) Tools card(s) selected."
     $SummaryText.Text = 'Every tool is selected, with its shortcuts, launchers and file types. Tweaks selections were left as they are. Click Apply selected changes when ready.'
 })
 $MissingToolsButton.Add_Click({
@@ -9142,6 +9180,7 @@ $MissingToolsButton.Add_Click({
     Set-ToolDefaultChoices $tools
     Refresh-UI
     $chosen = @($tools | Where-Object Selected).Count
+    Write-Log 'INFO' "Button: Select only tools missing or out of date. $chosen Tools card(s) selected: $(@($tools | Where-Object Selected | ForEach-Object Id) -join ', ')."
     $SummaryText.Text = if ($chosen) {
         "Only tools, shortcuts, launchers and file types missing or out of date are selected: $chosen. Tweaks selections were left as they are."
     } else { 'Every tool is already in place. Nothing in the Tools section is selected.' }
@@ -9153,6 +9192,7 @@ $MissingToolsButton.Add_Click({
 $UncheckButton.Add_Click({
     foreach ($item in $script:Settings) { $item.Selected = $false }
     Refresh-UI
+    Write-Log 'INFO' 'Button: Clear all selections.'
     $SummaryText.Text = 'All selections are cleared. No setting will be changed.'
 })
 $RefreshButton.Add_Click({
@@ -9201,6 +9241,7 @@ $ApplyButton.Add_Click({
     }
     Set-ActionButtonsEnabled $false
     $script:ApplyInProgress = $true
+    $script:ApplyStopRequested = $false
     $script:ApplyRestartExplorer = [bool]$RestartExplorerCheckBox.IsChecked
     try {
         $preflight = @(Test-PlanPreflight $selected)
@@ -9220,6 +9261,8 @@ $ApplyButton.Add_Click({
         }
         Set-ActionButtonsEnabled $false
         Write-Log 'INFO' "Applying $($selected.Count) change(s) as desktop user $([Security.Principal.WindowsIdentity]::GetCurrent().Name)."
+        # The cards, so a run that did more than expected can be traced to what was ticked.
+        Write-Log 'INFO' "Selected cards: $(@($selected | ForEach-Object { "$($_.Id) => $($_.DesiredState)" }) -join '; ')"
         $adminItems = @($selected | Where-Object RequiresAdmin)
         if (-not $adminItems) {
             Complete-ApplyChanges $selected @{}
