@@ -1531,7 +1531,8 @@ function Get-BuiltInToolCatalog {
             install=[PSCustomObject]@{
                 kind='github-release'; scope='machine'
                 repo='duckdb/duckdb'
-                assetPattern='duckdb_cli-windows-amd64.zip'
+                # v2.0 renamed duckdb_cli-... to duckdb-cli-...; ? takes either.
+                assetPattern='duckdb?cli-windows-amd64.zip'
                 dest='%DINGO_TOOL_ROOT%\DuckDB'
             }
             shims=[PSCustomObject]@{ from='%DINGO_TOOL_ROOT%/DuckDB'; pattern='duckdb.exe'; recurse=$false }
@@ -6959,6 +6960,14 @@ if ($SelfTest) {
     if ('velociraptor-v0.77.3-windows-amd64.exe.gz' -notlike $veloTool.AssetPattern) { throw 'Velociraptor must match the Windows AMD64 program.' }
     foreach ($otherAsset in @('velociraptor-v0.77.3-windows-amd64-legacy.exe.gz','velociraptor-v0.77.3-windows-amd64.msi','velociraptor-v0.77.3-windows-arm64.exe.gz','velociraptor-v0.77.3-windows-amd64.exe.sig')) {
         if ($otherAsset -like $veloTool.AssetPattern) { throw "Velociraptor must not match $otherAsset." }
+    }
+    # DuckDB 2.0 renamed its zip from duckdb_cli-... to duckdb-cli-...
+    $duckTool = $builtInTools | Where-Object Id -eq 'tool-duckdb' | Select-Object -First 1
+    foreach ($duckAsset in @('duckdb_cli-windows-amd64.zip','duckdb-cli-windows-amd64.zip')) {
+        if ($duckAsset -notlike $duckTool.AssetPattern) { throw "DuckDB must match $duckAsset." }
+    }
+    foreach ($otherAsset in @('duckdb-cli-windows-arm64.zip','duckdb-cli-windows-amd64.tar.gz','duckdb-shared-libs-windows-amd64.tar.gz','libduckdb-windows-amd64.zip')) {
+        if ($otherAsset -like $duckTool.AssetPattern) { throw "DuckDB must not match $otherAsset." }
     }
     if ((Get-Command Install-GitHubReleasePackage).Definition -notmatch 'Expand-DingoGzipFile \$archivePath \$destination \$Tool\.FileName') { throw 'A .gz release download must unpack to the catalog fileName.' }
     # A .gz release needs a fileName, and a zip release must not carry one.
