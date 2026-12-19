@@ -535,7 +535,7 @@ Any path may hold `%DINGO_TOOL_ROOT%`, which Dingo replaces with the tools folde
 | `install.url` | script and mega-page | `https://` address. Plain `http` is refused. For mega-page it is the page the link is published on, not the file |
 | `install.sha256` | no | Expected SHA256 for a script. A mismatch blocks it |
 | `install.repo` | github-release only | The repository as `owner/name`. Dingo builds the address from it |
-| `install.assetPattern` | github-release and mega-page | Wildcard for the file, such as `duckdb_cli-windows-amd64.zip`. It must be a `.zip`. For github-release it must match exactly one release file; for mega-page the name the server reports must match it, or nothing is unpacked |
+| `install.assetPattern` | github-release and mega-page | Wildcard for the file, such as `duckdb?cli-windows-amd64.zip`. It must be a `.zip`. For github-release it must match exactly one release file; for mega-page the name the server reports must match it, or nothing is unpacked |
 | `install.dest` | script, github-release, mega-page, and python-venv | Folder to install into. For python-venv it is the venv folder |
 | `install.python` | python-venv only | Full path of the `python.exe` that builds the venv, such as `%ProgramFiles%/Python313/python.exe`. Plain `python` is refused |
 | `install.packages` | python-venv only | List of pip package names. Each may carry an extra and one version condition, such as `dissect.target[full]==3.25.1`. Anything that looks like a pip option is refused |
